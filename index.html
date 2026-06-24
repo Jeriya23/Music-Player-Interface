@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dusk Tape</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --plum:#1c1320;
+    --plum-deep:#120c16;
+    --rose:#d98a8a;
+    --amber:#f0a868;
+    --cream:#f6ead4;
+    --teal:#4c6b67;
+    --line: rgba(246,234,212,0.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    background:var(--plum-deep);
+    color:var(--cream);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body{
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(217,138,138,0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(240,168,104,0.14), transparent 50%),
+      linear-gradient(160deg, var(--plum) 0%, var(--plum-deep) 70%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:48px 20px 80px;
+  }
+
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    color:var(--rose);
+    margin-bottom:14px;
+    font-weight:500;
+  }
+  h1{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:800;
+    font-size:clamp(34px, 6vw, 64px);
+    line-height:0.98;
+    text-align:center;
+    letter-spacing:-0.01em;
+    background:linear-gradient(95deg, var(--cream) 30%, var(--amber) 60%, var(--rose) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    max-width:780px;
+  }
+  .sub{
+    margin-top:14px;
+    color:rgba(246,234,212,0.55);
+    font-size:14.5px;
+    text-align:center;
+    max-width:480px;
+  }
+
+  /* ===== Player Card ===== */
+  .deck{
+    margin-top:48px;
+    width:min(880px, 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    border:1px solid var(--line);
+    border-radius:28px;
+    padding:36px;
+    display:grid;
+    grid-template-columns: 230px 1fr;
+    gap:36px;
+    position:relative;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,0.6);
+  }
+
+  /* Vinyl */
+  .vinyl-wrap{
+    position:relative;
+    width:230px;
+    height:230px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .vinyl{
+    width:230px;height:230px;border-radius:50%;
+    background:
+      repeating-radial-gradient(circle at center, #0c0810 0px, #0c0810 2px, #19121f 3px, #19121f 4px);
+    box-shadow: 0 0 0 6px rgba(0,0,0,0.4) inset, 0 18px 40px -10px rgba(0,0,0,0.7);
+    display:flex;align-items:center;justify-content:center;
+    animation: spin 7s linear infinite;
+    animation-play-state: paused;
+  }
+  .vinyl.spinning{ animation-play-state: running; }
+  .vinyl-label{
+    width:84px;height:84px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--amber), var(--rose) 75%);
+    border:3px solid var(--plum-deep);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 2px rgba(246,234,212,0.25);
+  }
+  .vinyl-label::after{
+    content:"";
+    width:10px;height:10px;border-radius:50%;
+    background:var(--plum-deep);
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .tonearm{
+    position:absolute;
+    top:-14px; right:-6px;
+    width:90px; height:90px;
+    transform-origin: 86px 6px;
+    transform: rotate(-26deg);
+    transition: transform .5s cubic-bezier(.2,.9,.3,1.2);
+    pointer-events:none;
+  }
+  .tonearm.active{ transform: rotate(2deg); }
+  .tonearm svg{ width:100%; height:100%; }
+
+  /* Right side: track info + controls */
+  .panel{ display:flex; flex-direction:column; justify-content:center; gap:18px; min-width:0; }
+  .now-playing-tag{
+    font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--teal);
+    display:flex; align-items:center; gap:8px;
+  }
+  .pulse-dot{ width:7px;height:7px;border-radius:50%; background:var(--amber); }
+  .pulse-dot.live{ box-shadow:0 0 0 0 rgba(240,168,104,.6); animation: pulse 1.6s infinite; }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(240,168,104,.55);}
+    70%{box-shadow:0 0 0 9px rgba(240,168,104,0);}
+    100%{box-shadow:0 0 0 0 rgba(240,168,104,0);}
+  }
+
+  .track-title{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-weight:600;
+    font-size:26px;
+    color:var(--cream);
+  }
+  .track-artist{ color:rgba(246,234,212,0.55); font-size:14px; margin-top:2px;}
+
+  .scrubber{
+    margin-top:6px;
+    height:4px; border-radius:4px; background:rgba(246,234,212,0.12); overflow:hidden;
+    position:relative;
+  }
+  .scrubber-fill{
+    height:100%; width:0%; background:linear-gradient(90deg, var(--rose), var(--amber));
+    transition:width .4s linear;
+  }
+  .time-row{ display:flex; justify-content:space-between; font-size:11.5px; color:rgba(246,234,212,0.45); }
+
+  .controls{ display:flex; align-items:center; gap:18px; margin-top:6px; }
+  .ctrl-btn{
+    background:none; border:none; color:var(--cream); cursor:pointer;
+    opacity:.7; transition:opacity .2s, transform .2s;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ctrl-btn:hover{ opacity:1; transform:translateY(-1px); }
+  .play-btn{
+    width:54px; height:54px; border-radius:50%;
+    background:linear-gradient(135deg, var(--amber), var(--rose));
+    color:var(--plum-deep);
+    opacity:1;
+    box-shadow:0 10px 24px -8px rgba(240,168,104,0.5);
+  }
+  .play-btn svg{ width:20px; height:20px; }
+  .ctrl-btn svg{ width:22px; height:22px; }
+
+  /* hidden real youtube players, kept tiny + transparent but functional */
+  .yt-stage{
+    position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;
+  }
+
+  /* ===== Track list ===== */
+  .tracklist{
+    margin-top:28px;
+    width:min(880px,100%);
+    border:1px solid var(--line);
+    border-radius:24px;
+    overflow:hidden;
+  }
+  .tl-row{
+    display:grid;
+    grid-template-columns: 50px 1fr auto;
+    align-items:center;
+    gap:16px;
+    padding:18px 24px;
+    cursor:pointer;
+    transition:background .2s;
+    border-bottom:1px solid var(--line);
+  }
+  .tl-row:last-child{ border-bottom:none; }
+  .tl-row:hover{ background:rgba(246,234,212,0.04); }
+  .tl-row.active{ background:rgba(240,168,104,0.08); }
+  .tl-index{ color:rgba(246,234,212,0.4); font-size:13px; }
+  .tl-row.active .tl-index{ color:var(--amber); }
+  .tl-name{ font-weight:500; font-size:15px; }
+  .tl-artist{ color:rgba(246,234,212,0.45); font-size:12.5px; margin-top:2px;}
+  .tl-source{ font-size:11px; color:rgba(246,234,212,0.35); letter-spacing:.05em; }
+
+  /* photo strip signature */
+  .photo-strip{
+    margin-top:60px;
+    width:min(880px,100%);
+    display:grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap:14px;
+  }
+  .photo-strip figure{
+    margin:0; border-radius:18px; overflow:hidden;
+    aspect-ratio: 4/5; position:relative;
+    border:1px solid var(--line);
+  }
+  .photo-strip img{ width:100%; height:100%; object-fit:cover; display:block; filter:saturate(0.92) contrast(1.02); }
+  .photo-strip figcaption{
+    position:absolute; bottom:0; left:0; right:0;
+    padding:14px;
+    font-size:11px; letter-spacing:.05em;
+    color:rgba(246,234,212,0.8);
+    background:linear-gradient(180deg, transparent, rgba(12,8,16,0.85));
+  }
+
+  footer{
+    margin-top:56px;
+    font-size:11.5px;
+    color:rgba(246,234,212,0.35);
+    text-align:center;
+    max-width:520px;
+    line-height:1.6;
+  }
+
+  @media (max-width: 620px){
+    .deck{ grid-template-columns: 1fr; }
+    .vinyl-wrap{ margin:0 auto; }
+    .photo-strip{ grid-template-columns: 1fr 1fr; }
+    .photo-strip figure:first-child{ grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">a tape for the in-between hours</div>
+  <h1>Dusk&nbsp;Tape</h1>
+  <p class="sub">Two songs for the last light of the day — streamed straight from their own official sources, spun on a vinyl that only turns while you're listening.</p>
+
+  <!-- Player -->
+  <div class="deck">
+    <div class="vinyl-wrap">
+      <div class="tonearm" id="tonearm">
+        <svg viewBox="0 0 90 90" fill="none">
+          <circle cx="84" cy="8" r="7" fill="#f6ead4" opacity="0.85"/>
+          <line x1="84" y1="8" x2="14" y2="78" stroke="#f6ead4" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="14" cy="78" r="4" fill="#d98a8a"/>
+        </svg>
+      </div>
+      <div class="vinyl" id="vinyl">
+        <div class="vinyl-label"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="now-playing-tag"><span class="pulse-dot" id="pulseDot"></span><span id="statusText">Paused</span></div>
+      <div>
+        <div class="track-title" id="trackTitle">End of Beginning</div>
+        <div class="track-artist" id="trackArtist">Djo — Official Audio</div>
+      </div>
+
+      <div class="scrubber"><div class="scrubber-fill" id="scrubFill"></div></div>
+      <div class="time-row"><span id="timeNow">0:00</span><span id="timeTotal">--:--</span></div>
+
+      <div class="controls">
+        <button class="ctrl-btn" id="prevBtn" title="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l10-6v12z" transform="scale(-1,1) translate(-24,0)"/></svg>
+        </button>
+        <button class="ctrl-btn play-btn" id="playBtn" title="Play/Pause">
+          <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="nextBtn" title="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l10-6v12z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden functional YouTube players (real, official sources) -->
+  <div class="yt-stage"><div id="yt0"></div></div>
+  <div class="yt-stage"><div id="yt1"></div></div>
+
+  <!-- Track list -->
+  <div class="tracklist">
+    <div class="tl-row active" data-index="0">
+      <div class="tl-index">01</div>
+      <div>
+        <div class="tl-name">End of Beginning</div>
+        <div class="tl-artist">Djo</div>
+      </div>
+      <div class="tl-source">YouTube · Official Audio</div>
+    </div>
+    <div class="tl-row" data-index="1">
+      <div class="tl-index">02</div>
+      <div>
+        <div class="tl-name">Chamber of Reflection</div>
+        <div class="tl-artist">Mac DeMarco</div>
+      </div>
+      <div class="tl-source">YouTube · Official Video</div>
+    </div>
+  </div>
+
+  <!-- Aesthetic photo strip, sourced online -->
+  <div class="photo-strip">
+    <figure>
+      <img src="https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?q=80&w=1200&auto=format&fit=crop" alt="Vinyl record close-up">
+      <figcaption>side a, slightly warped</figcaption>
+    </figure>
+    <figure>
+      <img src="https://images.unsplash.com/photo-1518609878373-06d740f60d8b?q=80&w=900&auto=format&fit=crop" alt="Vintage cassette tape">
+      <figcaption>found in the glovebox</figcaption>
+    </figure>
+    <figure>
+      <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=900&auto=format&fit=crop" alt="Sunset skyline">
+      <figcaption>the drive home</figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    Audio is streamed live from each artist's official YouTube upload — nothing here is re-hosted. Track 1, "End of Beginning" by Djo, was picked for the brief; track 2 is one I'd put on the same tape.
+  </footer>
+
+<script>
+  // ---------- YouTube IFrame API wiring ----------
+  const VIDEOS = ["xy3AcmW0lrQ", "kz9jhG963no"]; // End of Beginning, Chamber of Reflection
+  const META = [
+    {title:"End of Beginning", artist:"Djo — Official Audio"},
+    {title:"Chamber of Reflection", artist:"Mac DeMarco — Official Video"}
+  ];
+
+  let players = [null, null];
+  let current = 0;
+  let isPlaying = false;
+  let pollTimer = null;
+
+  const vinyl = document.getElementById('vinyl');
+  const tonearm = document.getElementById('tonearm');
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const statusText = document.getElementById('statusText');
+  const pulseDot = document.getElementById('pulseDot');
+  const trackTitle = document.getElementById('trackTitle');
+  const trackArtist = document.getElementById('trackArtist');
+  const scrubFill = document.getElementById('scrubFill');
+  const timeNow = document.getElementById('timeNow');
+  const timeTotal = document.getElementById('timeTotal');
+  const rows = document.querySelectorAll('.tl-row');
+
+  function fmt(s){
+    if(!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s/60), r = Math.floor(s%60);
+    return m + ":" + (r<10?"0":"") + r;
+  }
+
+  function setIcon(playing){
+    playIcon.innerHTML = playing
+      ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+  }
+
+  function setActiveRow(i){
+    rows.forEach(r => r.classList.toggle('active', Number(r.dataset.index) === i));
+  }
+
+  function updateMeta(i){
+    trackTitle.textContent = META[i].title;
+    trackArtist.textContent = META[i].artist;
+    setActiveRow(i);
+  }
+
+  function onPlayerReady(i){
+    if(i === current){
+      timeTotal.textContent = fmt(players[i].getDuration());
+    }
+  }
+
+  function onPlayerStateChange(i, e){
+    if(i !== current) return;
+    // 1 = playing, 2 = paused, 0 = ended
+    if(e.data === 1){
+      isPlaying = true;
+      setIcon(true);
+      vinyl.classList.add('spinning');
+      tonearm.classList.add('active');
+      statusText.textContent = "Now playing";
+      pulseDot.classList.add('live');
+      startPoll();
+    } else if(e.data === 2){
+      isPlaying = false;
+      setIcon(false);
+      vinyl.classList.remove('spinning');
+      tonearm.classList.remove('active');
+      statusText.textContent = "Paused";
+      pulseDot.classList.remove('live');
+      stopPoll();
+    } else if(e.data === 0){
+      goTo((current+1) % VIDEOS.length, true);
+    }
+  }
+
+  function startPoll(){
+    stopPoll();
+    pollTimer = setInterval(() => {
+      const p = players[current];
+      if(!p || typeof p.getCurrentTime !== 'function') return;
+      const t = p.getCurrentTime(), d = p.getDuration() || 1;
+      timeNow.textContent = fmt(t);
+      timeTotal.textContent = fmt(d);
+      scrubFill.style.width = Math.min(100, (t/d)*100) + "%";
+    }, 500);
+  }
+  function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
+
+  function onYouTubeIframeAPIReady(){
+    VIDEOS.forEach((id, i) => {
+      players[i] = new YT.Player('yt'+i, {
+        height: '1', width: '1', videoId: id,
+        playerVars: { controls: 0, modestbranding: 1, rel: 0 },
+        events: {
+          'onReady': () => onPlayerReady(i),
+          'onStateChange': (e) => onPlayerStateChange(i, e)
+        }
+      });
+    });
+  }
+  window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+  const tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  function goTo(i, autoplay){
+    const wasPlaying = isPlaying || autoplay;
+    if(players[current] && typeof players[current].pauseVideo === 'function'){
+      players[current].pauseVideo();
+    }
+    current = i;
+    updateMeta(i);
+    scrubFill.style.width = "0%";
+    timeNow.textContent = "0:00";
+    timeTotal.textContent = players[i] ? fmt(players[i].getDuration()) : "--:--";
+    if(wasPlaying && players[i] && typeof players[i].playVideo === 'function'){
+      players[i].playVideo();
+    }
+  }
+
+  playBtn.addEventListener('click', () => {
+    const p = players[current];
+    if(!p) return;
+    const state = p.getPlayerState ? p.getPlayerState() : -1;
+    if(state === 1){ p.pauseVideo(); } else { p.playVideo(); }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => goTo((current+1)%VIDEOS.length, isPlaying));
+  document.getElementById('prevBtn').addEventListener('click', () => goTo((current-1+VIDEOS.length)%VIDEOS.length, isPlaying));
+
+  rows.forEach(row => {
+    row.addEventListener('click', () => {
+      const i = Number(row.dataset.index);
+      if(i !== current) goTo(i, true);
+      else if(players[current]) players[current].playVideo();
+    });
+  });
+</script>
+</body>
+</html>
